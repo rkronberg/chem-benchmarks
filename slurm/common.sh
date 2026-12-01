@@ -16,7 +16,7 @@ run() {
         echo
         echo "module reset"
         [[ $HOSTNAME == nid* ]] && echo "module use /appl/local/csc/modulefiles"
-        echo "module load" $(module -t list 2>&1 | sed '/:$/d; s/ *([^)]*)$//')
+        echo "module load" $(module -t list 2>&1 | sed '/:$/d; s/ .*//')
         echo
         grep -vxF -f <(echo "$ENV_BEFORE") <(export -p) | grep -v '^declare -x _=' | sed 's/^declare -x/export/'
         grep -vxF -f <(compgen -e) <<< "$VARS_BEFORE" | sed 's/^/unset /'
