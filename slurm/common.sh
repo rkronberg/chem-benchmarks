@@ -4,44 +4,31 @@ WRAPPER=$1
 shift
 
 ENV_BEFORE=$(export -p)
+VARS_BEFORE=$(compgen -e)
 STACK_BEFORE=$(ulimit -s)
 
+# Save a standalone copy of the job script with the wrapper's environment
+# changes and final command inlined, then run the command.
 run() {
-    local env_diff
-    env_diff=$(diff <(echo "$ENV_BEFORE") <(export -p) | grep -v ' declare -x _=')
-
+    local marker='^source slurm\/common\.sh'
     {
-        sed '/^source slurm\/common\.sh/,$d' "$0"
+        sed "/$marker/,\$d" "$0"
         echo
-
         echo "module reset"
-        if [[ $HOSTNAME == "nid"* ]]; then
-            echo "module use /appl/local/csc/modulefiles"
-        fi
-        echo "module load" $(module -t list 2>&1 | grep -v ':$')
+        [[ $HOSTNAME == nid* ]] && echo "module use /appl/local/csc/modulefiles"
+        echo "module load" $(module -t list 2>&1 | sed '/:$/d; s/ *([^)]*)$//')
         echo
-
-        echo "$env_diff" | sed -n 's/^> declare -x /export /p'
-        for name in $(echo "$env_diff" | sed -n 's/^< declare -x \([^=]*\).*/\1/p'); do
-            [[ -v $name ]] || echo "unset $name"
-        done
-        if [[ $(ulimit -s) != "$STACK_BEFORE" ]]; then
-            echo "ulimit -s $(ulimit -s)"
-        fi
+        grep -vxF -f <(echo "$ENV_BEFORE") <(export -p) | grep -v '^declare -x _=' | sed 's/^declare -x/export/'
+        grep -vxF -f <(compgen -e) <<< "$VARS_BEFORE" | sed 's/^/unset /'
+        [[ $(ulimit -s) != "$STACK_BEFORE" ]] && echo "ulimit -s $(ulimit -s)"
         echo
-
         echo "${*//-$SLURM_JOBID/-\$SLURM_JOBID}"
-
-        sed '1,/^source slurm\/common\.sh/d' "$0"
+        sed "1,/$marker/d" "$0"
     } | cat -s > "jobscripts/$SLURM_JOBID.sh"
 
-    (set -x
-    "$@"
-    )
+    (set -x; "$@")
 }
 
 source "$WRAPPER" "$@"
 
-(set -x
-date
-)
+(set -x; date)
