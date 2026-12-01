@@ -15,7 +15,7 @@ if [[ $SLURM_GPUS_ON_NODE -gt 0 ]]; then
 fi
 
 if [[ -n $NP ]]; then
-    SRUN_OPTS="--cpus-per-task $NP"
+    SRUN_OPTS="--cpus-per-task $NP $SRUN_OPTS"
     ARGS="+p $NP $PMEPES +setcpuaffinity +devices $(seq -s, 0 $((SLURM_GPUS_ON_NODE - 1))) $1"
 elif [[ ${SLURM_CPUS_PER_TASK:-0} -ge 2 ]]; then
     ARGS="+ppn $((SLURM_CPUS_PER_TASK - 1)) $1"

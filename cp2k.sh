@@ -10,7 +10,7 @@ if [[ $HOSTNAME == "nid"* ]]; then
 fi
 
 if [[ $HOSTNAME == r[cg]* ]]; then
-    SRUN_OPTS="$SRUN_OPTS --argos=no"
+    SRUN_OPTS="--argos=no $SRUN_OPTS"
 fi
 
 run srun $SRUN_OPTS $SCRIPT $ARGS

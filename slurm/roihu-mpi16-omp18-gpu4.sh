@@ -10,9 +10,7 @@
 
 export OMP_NUM_THREADS=18
 
-nvidia-cuda-mps-control -d
+SRUN_OPTS="./slurm/mps-wrapper.sh"
 
 cd $SLURM_SUBMIT_DIR
 source slurm/common.sh
-
-echo quit | nvidia-cuda-mps-control
